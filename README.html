@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>最后一个人类员工</title>
+    <style>
+      :root { --fg:#302d27; --muted:#6d675b; --paper:#f4f0e5; --panel:#e3ddcf; --accent:#2e7d74; --border:#b7ae99; }
+      * { box-sizing:border-box; }
+      body { margin:0; color:var(--fg); background:#d6cfbf; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.65; }
+      main { width:min(920px,calc(100% - 32px)); margin:48px auto; background:var(--paper); border:1px solid var(--border); box-shadow:0 16px 50px rgba(48,45,39,.16); }
+      header,section { padding:28px 34px; }
+      header { background:#3f3a30; color:#eee8da; }
+      h1,h2 { margin:0 0 12px; }
+      h1 { font-size:30px; }
+      h2 { font-size:18px; }
+      p { margin:8px 0; }
+      code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--panel); padding:2px 6px; }
+      table { width:100%; border-collapse:collapse; margin-top:12px; }
+      th,td { padding:10px 12px; border:1px solid var(--border); text-align:left; vertical-align:top; }
+      th { background:var(--panel); }
+      a { color:var(--accent); }
+      aside { margin-top:18px; padding:14px 16px; border-left:4px solid var(--accent); background:#e8e3d7; color:var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>最后一个人类员工</h1>
+        <p>干得太差，你会被开除。干得太好，你会被复制。</p>
+      </header>
+      <section>
+        <h2>项目</h2>
+        <p>一款发生在全自动公司 LoopWorks 的浏览器叙事游戏。玩家审批 AI 不愿承担责任的例外工单，并阻止影子光标 YOU_2 在周五前学会自己的岗位。</p>
+        <table>
+          <thead><tr><th>命令</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>npm run dev</code></td><td>启动 Vite 与本地 Cloudflare Workers 环境。</td></tr>
+            <tr><td><code>npm run check</code></td><td>构建客户端和 Worker，检查可部署性。</td></tr>
+            <tr><td><code>npm run preview</code></td><td>用 workerd 预览生产构建。</td></tr>
+            <tr><td><code>npm run deploy</code></td><td>构建并通过 Wrangler 发布。</td></tr>
+          </tbody>
+        </table>
+        <aside>本地多账号发布请在 <code>wrangler-accounts exec &lt;profile&gt;</code> 环境内运行部署命令。CI 使用 Cloudflare API Token 与账号 ID，不保存个人 OAuth 会话。</aside>
+      </section>
+    </main>
+  </body>
+</html>

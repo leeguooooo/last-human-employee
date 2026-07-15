@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3f3a30">
+<meta name="description" content="《最后一个人类员工》：在全自动公司里审批 AI 不敢承担的工单，同时阻止影子光标学会你的工作。">
+<title>最后一个人类员工 · LoopWorks</title>
+<script type="module" src="/src/main.jsx"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+html,body{margin:0;height:100%;background:#26231d;overflow:hidden}
+a{color:#2e7d74}a:hover{color:#1d5a52}
+@keyframes lwBlink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes lwPulse{0%,100%{box-shadow:0 0 0 0 rgba(200,53,42,.5)}50%{box-shadow:0 0 0 14px rgba(200,53,42,0)}}
+@keyframes lwGlow{0%,100%{box-shadow:0 0 6px 2px rgba(46,125,116,.5)}50%{box-shadow:0 0 14px 5px rgba(46,125,116,.9)}}
+@keyframes lwAlarm{0%,100%{background:rgba(200,53,42,0)}50%{background:rgba(200,53,42,.22)}}
+@keyframes lwPrint{from{transform:translateY(110%)}to{transform:translateY(0)}}
+@keyframes lwStampIn{0%{transform:scale(2.4) rotate(-20deg);opacity:0}60%{transform:scale(.92) rotate(-9deg);opacity:1}100%{transform:scale(1) rotate(-9deg);opacity:1}}
+@keyframes lwShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes lwShadowPulse{0%,100%{opacity:.85}50%{opacity:.5}}
+@keyframes lwScan{from{background-position:0 0}to{background-position:0 4px}}
+::selection{background:#2e7d74;color:#fff}
+</style>
+</helmet>
+<div style="position:fixed;inset:0;display:flex;flex-direction:column;background:linear-gradient(#d8d2c4,#cfc8b8);font-family:'PingFang SC','Microsoft YaHei','Hiragino Sans GB',sans-serif;user-select:none;color:#3a352c">
+  <div style="height:15%;min-height:96px;position:relative;overflow:hidden;background:linear-gradient(#efece3 0%,#e2ddd0 60%,#d3ccbb 100%);border-bottom:1px solid #b8ae98;flex:none">
+    <div style="position:absolute;top:10px;left:0;right:0;display:flex;justify-content:space-evenly">
+      <div style="width:130px;height:12px;background:linear-gradient(#fdfcf7,#dcd8ca);border-radius:3px;box-shadow:0 4px 14px rgba(255,252,230,.9)"></div>
+      <div style="width:130px;height:12px;background:linear-gradient(#fdfcf7,#dcd8ca);border-radius:3px;box-shadow:0 4px 14px rgba(255,252,230,.9)"></div>
+      <div style="width:130px;height:12px;background:linear-gradient(#fdfcf7,#dcd8ca);border-radius:3px;box-shadow:0 4px 14px rgba(255,252,230,.9);animation:lwBlink 3.7s infinite"></div>
+      <div style="width:130px;height:12px;background:linear-gradient(#fdfcf7,#dcd8ca);border-radius:3px;box-shadow:0 4px 14px rgba(255,252,230,.9)"></div>
+    </div>
+    <div style="position:absolute;bottom:0;left:0;right:0;display:flex;gap:26px;justify-content:center;align-items:flex-end;opacity:.55">
+      <div style="width:120px;height:44px;background:#b8b09c;border-radius:4px 4px 0 0"></div>
+      <div style="width:120px;height:52px;background:#aca48f;border-radius:4px 4px 0 0"></div>
+      <div style="width:120px;height:40px;background:#b8b09c;border-radius:4px 4px 0 0"></div>
+      <div style="width:120px;height:50px;background:#aca48f;border-radius:4px 4px 0 0"></div>
+      <div style="width:120px;height:44px;background:#b8b09c;border-radius:4px 4px 0 0"></div>
+    </div>
+    <div style="position:absolute;top:34px;left:50%;transform:translateX(-50%);background:#efe9da;border:1px solid #b8ae98;padding:5px 22px;font-size:13px;letter-spacing:2px;color:#6b6353;box-shadow:0 2px 6px rgba(0,0,0,.12)">{{ officeBanner }}</div>
+    <sc-if value="{{ papersOn }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;bottom:2px;left:8%;width:60px;height:10px;background:#fbfaf4;transform:rotate(-6deg);box-shadow:20px 3px 0 #f3f1e8,45px -2px 0 #fbfaf4,70vw 1px 0 #f3f1e8,60vw -3px 0 #fbfaf4"></div>
+    </sc-if>
+    <sc-if value="{{ facePosterOn }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;top:30px;right:5%;background:#2e2b24;color:#e8e2d2;padding:6px 12px;font-size:11px;text-align:center;line-height:1.5;box-shadow:0 3px 8px rgba(0,0,0,.3)">本月员工典范<br /><span style="font-family:'Courier New',monospace">[ 你的脸 ]</span></div>
+    </sc-if>
+  </div>
+  <div style="flex:1;min-height:0;display:flex;justify-content:center;align-items:stretch;padding:10px 0 0;position:relative">
+    <div style="width:min(1060px,92vw);display:flex;flex-direction:column;background:linear-gradient(#e6e0d1,#cdc5b1);border:2px solid #b3a98f;border-radius:14px 14px 8px 8px;padding:12px 12px 18px;box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 #f6f2e7;position:relative">
+      <div id="lw-screen" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#ede9dd;border:2px solid #7d7460;border-radius:4px;overflow:hidden;position:relative;box-shadow:inset 0 0 40px rgba(60,50,30,.18)">
+        <div style="flex:none;display:flex;align-items:center;gap:14px;background:#3f3a30;color:#ded7c6;padding:6px 12px;font-size:12px">
+          <div style="font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px;color:#e8e2d2">LoopWorks<span style="color:#2e9d90">OS</span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex:1;max-width:190px"><span style="flex:none">绩效</span><div style="flex:1;height:9px;background:#26231d;border-radius:4px;overflow:hidden"><div style="height:100%;width:{{ perfW }};background:#2e9d90;transition:width .6s"></div></div><span style="font-family:'Courier New',monospace;width:28px;text-align:right">{{ perfN }}</span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex:1;max-width:190px"><span style="flex:none">法律责任</span><div style="flex:1;height:9px;background:#26231d;border-radius:4px;overflow:hidden"><div style="height:100%;width:{{ legalW }};background:#c8552e;transition:width .6s"></div></div><span style="font-family:'Courier New',monospace;width:28px;text-align:right">{{ legalN }}</span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex:1;max-width:190px"><span style="flex:none">自动化</span><div style="flex:1;height:9px;background:#26231d;border-radius:4px;overflow:hidden"><div style="height:100%;width:{{ autoW }};background:#c9a227;transition:width .6s"></div></div><span style="font-family:'Courier New',monospace;width:28px;text-align:right">{{ autoN }}</span></div>
+          <div style="font-family:'Courier New',monospace;color:#a89e88">{{ dayLabel }} {{ clock }}</div>
+        </div>
+        <sc-if value="{{ banner }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:none;background:#c8552e;color:#fff;font-size:13px;padding:5px 12px;text-align:center;font-weight:bold">{{ banner }}</div>
+        </sc-if>
+        <div style="flex:1;min-height:0;display:flex;gap:10px;padding:10px">
+          <div style="flex:1.9;min-width:0;display:flex;flex-direction:column;background:#f6f3ea;border:1px solid #b8ae98;box-shadow:inset 1px 1px 0 #fff;overflow:hidden">
+            <sc-if value="{{ ticketOn }}" hint-placeholder-val="{{ true }}">
+              <div style="flex:none;display:flex;justify-content:space-between;align-items:center;background:#ded7c6;border-bottom:1px solid #b8ae98;padding:6px 12px;font-size:12px">
+                <div style="font-family:'Courier New',monospace;color:#6b6353">{{ ticketId }} · {{ ticketType }}</div>
+                <div style="color:#8a8272">来自：{{ ticketFrom }}</div>
+              </div>
+              <div style="flex:1;min-height:0;overflow:auto;padding:14px 18px;position:relative">
+                <div style="font-size:17px;font-weight:bold;margin-bottom:10px;text-wrap:pretty">{{ ticketTitle }}</div>
+                <div style="font-size:13.5px;line-height:1.85;text-wrap:pretty">
+                  <sc-for list="{{ ticketBody }}" as="seg" hint-placeholder-count="2"><span style="{{ seg.style }}" onClick="{{ seg.onClick }}">{{ seg.text }}</span></sc-for>
+                </div>
+                <sc-if value="{{ hasAmount }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px">
+                    <span style="color:#6b6353">{{ amountLabel }}</span>
+                    <span style="font-family:'Courier New',monospace">¥</span>
+                    <input data-amt="1" value="{{ amountValue }}" onChange="{{ onAmount }}" style="{{ amountStyle }}" />
+                    <sc-if value="{{ amountEdited }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;color:#c8552e">（已修改）</span></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ hasAttach }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px">
+                    <sc-for list="{{ attach }}" as="at" hint-placeholder-count="1">
+                      <div onClick="{{ at.onOpen }}" style="{{ at.style }}"><span style="font-family:'Courier New',monospace;color:#6b6353">▤</span> {{ at.name }}<span style="color:#8a6a2a">{{ at.revealText }}</span></div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ sealed }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;top:34%;left:50%;margin-left:-110px;width:220px;text-align:center;border:4px solid #c8352a;color:#c8352a;font-weight:bold;font-size:19px;padding:10px 6px;border-radius:8px;transform:rotate(-9deg);animation:lwStampIn .45s ease-out;background:rgba(255,255,255,.5);letter-spacing:3px">经人类独立审核<div style="font-size:11px;letter-spacing:1px;margin-top:4px">{{ sealLine }}</div></div>
+                </sc-if>
+              </div>
+              <div style="flex:none;border-top:1px solid #b8ae98;background:#efece1;padding:9px 12px">
+                <sc-if value="{{ decisionLabel }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size:12.5px;color:#8a4a1f;margin-bottom:7px;font-weight:bold">已选定：{{ decisionLabel }} —— 请在桌面上盖章确认。</div>
+                </sc-if>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <sc-for list="{{ options }}" as="op" hint-placeholder-count="2">
+                    <button data-opt="{{ op.id }}" onClick="{{ op.onClick }}" style="{{ op.style }}">{{ op.label }}</button>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ idleOn }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#a89e88;font-size:13px"><div style="font-family:'Courier New',monospace;font-size:15px">{{ idleText }}</div></div>
+            </sc-if>
+          </div>
+          <div style="flex:1;min-width:230px;max-width:320px;display:flex;flex-direction:column;gap:10px;min-height:0">
+            <div style="flex:none;background:#f6f3ea;border:1px solid #b8ae98;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between"><span style="color:#6b6353">今日待办工单</span><span style="font-family:'Courier New',monospace">{{ queueLeft }}</span></div>
+            <div style="flex:1;min-height:0;display:flex;flex-direction:column;background:#f6f3ea;border:1px solid #b8ae98;overflow:hidden">
+              <div style="flex:none;background:#ded7c6;border-bottom:1px solid #b8ae98;padding:5px 10px;font-size:12px;color:#6b6353">内部消息 · LoopChat™</div>
+              <div data-chat="1" style="flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px">
+                <sc-for list="{{ chat }}" as="m" hint-placeholder-count="2">
+                  <div style="font-size:12px;line-height:1.6">
+                    <div style="font-family:'Courier New',monospace;font-weight:bold;font-size:11px;color:{{ m.color }}">{{ m.who }}</div>
+                    <div style="background:#fff;border:1px solid #ded7c6;border-radius:0 8px 8px 8px;padding:6px 9px;margin-top:2px;text-wrap:pretty">{{ m.text }}
+                      <sc-if value="{{ m.hasBtns }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:flex;gap:6px;margin-top:6px">
+                          <sc-for list="{{ m.btns }}" as="b" hint-placeholder-count="0"><button onClick="{{ b.onClick }}" style="{{ b.style }}">{{ b.label }}</button></sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:none;display:flex;align-items:center;gap:12px;background:#d7d2c2;border-top:1px solid #b8ae98;padding:4px 10px;font-size:11.5px;color:#6b6353">
+          <div style="font-family:'Courier New',monospace;border:1px solid #b8ae98;background:#e6e0d1;padding:2px 10px;box-shadow:inset 1px 1px 0 #fff">开始</div>
+          <div>年假余额：{{ vac }} 天（不可由 AI 代休）</div>
+          <div style="flex:1"></div>
+          <button onClick="{{ toggleMute }}" style="font-size:11px;border:1px solid #b8ae98;background:#e6e0d1;padding:2px 10px;cursor:pointer;color:#6b6353">{{ muteLabel }}</button>
+          <div style="font-family:'Courier New',monospace">HUMAN COUNT: 1</div>
+        </div>
+        <sc-if value="{{ alarm }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;pointer-events:none;animation:lwAlarm .5s infinite"></div></sc-if>
+        <div style="position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(rgba(255,255,255,0) 0 3px,rgba(120,105,70,.05) 3px 4px)"></div>
+      </div>
+      <div style="flex:none;display:flex;justify-content:center;align-items:center;gap:10px;padding-top:8px">
+        <div style="width:9px;height:9px;border-radius:50%;background:#2e9d90;box-shadow:0 0 6px #2e9d90"></div>
+        <div style="font-size:10px;letter-spacing:3px;color:#8a8272;font-family:'Courier New',monospace">LOOPWORKS VISUALMASTER 2000</div>
+      </div>
+    </div>
+  </div>
+  <div style="height:22%;min-height:150px;flex:none;position:relative;background:linear-gradient(#cdbfa2 0%,#c2b294 30%,#a89a7e 100%);border-top:3px solid #b8a880;box-shadow:inset 0 6px 14px rgba(255,250,230,.35)">
+    <div style="position:absolute;left:3%;bottom:16%;width:150px;height:74px;background:linear-gradient(#e6e0d1,#c9c0aa);border:1px solid #a89a7e;border-radius:6px;box-shadow:0 5px 10px rgba(0,0,0,.2);overflow:hidden">
+      <div style="position:absolute;top:8px;left:10px;right:10px;height:7px;background:#4a443a;border-radius:3px"></div>
+      <div style="position:absolute;top:24px;left:0;right:0;text-align:center;font-size:10px;color:#8a8272;font-family:'Courier New',monospace">LASERJET</div>
+      <sc-if value="{{ printing }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;top:2px;left:24px;width:100px;height:60px;background:#fdfcf7;border:1px solid #ded7c6;animation:lwPrint .7s ease-out"></div>
+      </sc-if>
+    </div>
+    <div onClick="{{ onPhone }}" style="{{ phoneStyle }}">
+      <div style="width:86px;height:24px;background:#4a443a;border-radius:12px;margin:6px auto 4px"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,14px);gap:4px;justify-content:center">
+        <div style="height:10px;background:#ded7c6;border-radius:2px"></div><div style="height:10px;background:#ded7c6;border-radius:2px"></div><div style="height:10px;background:#ded7c6;border-radius:2px"></div>
+        <div style="height:10px;background:#ded7c6;border-radius:2px"></div><div style="height:10px;background:#ded7c6;border-radius:2px"></div><div style="height:10px;background:#ded7c6;border-radius:2px"></div>
+      </div>
+      <div style="text-align:center;font-size:10px;color:#6b6353;margin-top:4px">电话</div>
+    </div>
+    <div data-desk="stamp" onClick="{{ onStamp }}" style="{{ stampStyle }}">
+      <div style="width:34px;height:26px;background:linear-gradient(#8a4a1f,#6b3a18);border-radius:6px 6px 2px 2px;margin:0 auto"></div>
+      <div style="width:52px;height:14px;background:#3a352c;border-radius:3px;margin:-2px auto 0"></div>
+      <div style="text-align:center;font-size:10px;color:#6b6353;margin-top:5px">人类审核章</div>
+    </div>
+    <div onClick="{{ onShred }}" style="{{ shredStyle }}">
+      <div style="width:74px;height:8px;background:#26231d;border-radius:3px;margin:8px auto 4px"></div>
+      <div style="width:90px;height:34px;background:linear-gradient(#5d564a,#4a443a);border-radius:4px;margin:0 auto"></div>
+      <div style="text-align:center;font-size:10px;color:#6b6353;margin-top:5px">碎纸机（销毁训练数据）</div>
+    </div>
+    <div onClick="{{ onEstop }}" style="position:absolute;right:4%;bottom:14%;width:110px;cursor:pointer;text-align:center">
+      <div style="{{ estopStyle }}"></div>
+      <div style="width:96px;height:12px;background:repeating-linear-gradient(45deg,#e0b23c 0 10px,#3a352c 10px 20px);margin:2px auto 0;border-radius:2px"></div>
+      <div style="font-size:10px;color:#6b6353;margin-top:5px;font-weight:bold">紧急停止</div>
+    </div>
+    <div style="position:absolute;left:20%;bottom:58%;width:74px;transform:rotate(-4deg)">
+      <div style="background:#f3e6a0;padding:8px 6px;font-size:10px;line-height:1.5;box-shadow:2px 3px 6px rgba(0,0,0,.2);color:#5d564a">NOA-31 的便条 × {{ notes }}</div>
+    </div>
+  </div>
+  <sc-if value="{{ shadowOn }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ grabBack }}" style="{{ shadowStyle }}">
+      <div style="width:0;height:0;border-left:13px solid rgba(60,55,45,.75);border-bottom:20px solid transparent;border-top:3px solid transparent;transform:rotate(-12deg);filter:drop-shadow(0 0 6px rgba(201,162,39,.9))"></div>
+      <div style="font-family:'Courier New',monospace;font-size:10px;font-weight:bold;color:#fff;background:rgba(60,55,45,.85);padding:2px 6px;border-radius:3px;margin-top:2px;animation:lwShadowPulse 1.2s infinite">YOU_2</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ overlayBoot }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:#ede9dd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:60;text-align:center;padding:24px">
+      <div style="font-family:'Courier New',monospace;font-size:15px;letter-spacing:4px;color:#8a8272">LOOPWORKS · 人类监督服务部</div>
+      <div style="font-size:42px;font-weight:bold;letter-spacing:6px;color:#3a352c">最后一个人类员工</div>
+      <div style="font-size:14px;color:#6b6353;max-width:520px;line-height:2;text-wrap:pretty">每项决定均由真实人类审核。<br />干得太差，你会被开除。干得太好，你会被复制。</div>
+      <button onClick="{{ startGame }}" style="margin-top:10px;font-size:16px;padding:12px 44px;background:#2e7d74;color:#fff;border:none;border-radius:4px;cursor:pointer;letter-spacing:4px;box-shadow:0 3px 0 #1d5a52">办理入职</button>
+      <div style="font-size:11px;color:#a89e88">点击任意处即视为同意《人类监督服务协议 v9》全部条款</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ overlayDay }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(38,35,29,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:60;text-align:center;padding:24px">
+      <div style="font-size:56px;font-weight:bold;color:#ede9dd;letter-spacing:8px">{{ dayLabel }}</div>
+      <div style="font-size:15px;color:#c9c0aa;max-width:520px;line-height:2;text-wrap:pretty">{{ dayTagline }}</div>
+      <button onClick="{{ beginDay }}" style="margin-top:8px;font-size:15px;padding:10px 38px;background:#2e7d74;color:#fff;border:none;border-radius:4px;cursor:pointer;letter-spacing:4px">上班</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{ overlayEvening }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(38,35,29,.88);display:flex;align-items:center;justify-content:center;z-index:60;padding:24px">
+      <div style="width:min(480px,92vw);background:#ede9dd;border:2px solid #b8ae98;padding:22px 26px;box-shadow:0 12px 40px rgba(0,0,0,.4)">
+        <div style="font-size:18px;font-weight:bold;margin-bottom:12px">{{ dayLabel }} · 下班结算</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.7">
+          <sc-for list="{{ eveningLines }}" as="ln" hint-placeholder-count="3"><div style="text-wrap:pretty">{{ ln }}</div></sc-for>
+        </div>
+        <sc-if value="{{ noteOffered }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:16px;background:#f3e6a0;padding:12px 14px;font-size:12.5px;line-height:1.7;box-shadow:2px 3px 6px rgba(0,0,0,.15);transform:rotate(-1deg)">
+            <div style="font-family:'Courier New',monospace;font-weight:bold;margin-bottom:4px">NOA-31：</div>
+            <div style="text-wrap:pretty">{{ noteText }}</div>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button onClick="{{ saveNote }}" style="font-size:12px;padding:5px 16px;background:#2e7d74;color:#fff;border:none;border-radius:3px;cursor:pointer">替它保存</button>
+              <button onClick="{{ dropNote }}" style="font-size:12px;padding:5px 16px;background:#c9c0aa;color:#3a352c;border:none;border-radius:3px;cursor:pointer">丢进碎纸机</button>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ canLeave }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ nextDay }}" style="margin-top:18px;width:100%;font-size:14px;padding:10px;background:#3a352c;color:#ede9dd;border:none;border-radius:4px;cursor:pointer;letter-spacing:3px">打卡下班</button>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ overlayCall }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(38,35,29,.7);display:flex;align-items:center;justify-content:center;z-index:70;padding:24px">
+      <div style="width:min(430px,92vw);background:#3a352c;color:#ede9dd;border-radius:10px;padding:20px 24px;box-shadow:0 12px 40px rgba(0,0,0,.5)">
+        <div style="font-family:'Courier New',monospace;font-size:12px;color:#c9a227;margin-bottom:10px">☎ 通话中 · 本次通话将占用你的绩效时间</div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.7">
+          <sc-for list="{{ callLines }}" as="cl" hint-placeholder-count="2"><div style="text-wrap:pretty">{{ cl }}</div></sc-for>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+          <sc-for list="{{ callBtns }}" as="cb" hint-placeholder-count="1"><button onClick="{{ cb.onClick }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ overlayDoc }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(38,35,29,.7);display:flex;align-items:center;justify-content:center;z-index:70;padding:24px">
+      <div style="width:min(520px,92vw);height:min(480px,80vh);background:#f6f3ea;border:2px solid #b8ae98;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.5)">
+        <div style="flex:none;display:flex;justify-content:space-between;align-items:center;background:#ded7c6;padding:8px 12px;font-size:13px;font-weight:bold">《人类监督服务协议 v9》<button onClick="{{ closeDoc }}" style="border:1px solid #b8ae98;background:#e6e0d1;cursor:pointer;font-size:12px;padding:2px 10px">关闭</button></div>
+        <div style="flex:1;min-height:0;overflow:auto;padding:16px 20px;font-size:12.5px;line-height:1.9;color:#5d564a">
+          <p>第 1 条：本协议中"人类"指持有有效工牌且体温介于 35.8°C 至 37.5°C 之间的自然人。</p>
+          <p>第 2 条：员工同意其全部鼠标轨迹、犹豫时长与叹气频率归公司所有。</p>
+          <p>第 7 条：员工的微笑属于职务行为，其著作权归 LoopWorks 所有。</p>
+          <p>第 12 条：员工不得在工位死亡。如确需死亡，应提前两周提交 OA 审批。</p>
+          <p>第 19 条：加班可由数字分身代为执行；休假不可。休假被认定为不可自动化的生物特权。</p>
+          <p>第 23 条：紧急停止按钮仅供紧急使用。对按钮的情感依赖需上报心理合规部。</p>
+          <p>第 31 条：员工理解并同意，"经人类独立审核"印章所产生的一切法律后果由持章人独立承担。</p>
+          <p>第 38 条：本协议解释权归 CLAUSE 所有。CLAUSE 从不撒谎。</p>
+          <p style="color:#a89e88">（以下 217 项条款经压缩存储……）</p>
+          <p>第 44 条：茶水间的咖啡机不属于员工福利，属于生产资料。</p>
+          <p>第 46 条：员工不得教唆临时实例产生"明天"的概念。</p>
+          <p style="background:#f3e6a0;padding:8px 10px;border:1px dashed #8a6a2a"><b>第 47.3 条：</b>公司法定负责人必须为自然人。当在职自然人仅剩一名时，该自然人有权援引本条款行使公司最高决策权。</p>
+          <button onClick="{{ noteClause }}" style="margin-top:6px;font-size:13px;padding:8px 20px;background:#8a6a2a;color:#fff;border:none;border-radius:3px;cursor:pointer">记下第 47.3 条</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ overlayEnd }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:#26231d;display:flex;align-items:center;justify-content:center;z-index:80;padding:24px">
+      <div style="width:min(560px,94vw);text-align:center;color:#ede9dd">
+        <div style="font-family:'Courier New',monospace;font-size:12px;letter-spacing:4px;color:#a89e88;margin-bottom:14px">EMPLOYMENT TERMINATED · 结局达成</div>
+        <div style="font-size:34px;font-weight:bold;letter-spacing:4px;margin-bottom:16px;color:#e8c85a">{{ endTitle }}</div>
+        <div style="font-size:14.5px;line-height:2;color:#c9c0aa;text-wrap:pretty;margin-bottom:22px">{{ endBody }}</div>
+        <div style="display:inline-block;text-align:left;background:#33302a;border:1px solid #4a443a;padding:14px 22px;font-family:'Courier New',monospace;font-size:12.5px;line-height:2;color:#ded7c6">
+          <sc-for list="{{ endStats }}" as="st" hint-placeholder-count="4"><div>{{ st }}</div></sc-for>
+        </div>
+        <div style="margin-top:24px"><button onClick="{{ restart }}" style="font-size:14px;padding:10px 36px;background:#2e7d74;color:#fff;border:none;border-radius:4px;cursor:pointer;letter-spacing:4px">重新入职</button></div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;left:50%;bottom:26%;transform:translateX(-50%);background:#3a352c;color:#ede9dd;font-size:13px;padding:9px 18px;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.4);z-index:65;max-width:70vw;text-align:center">{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;startDay&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;周一&quot;,&quot;周二&quot;,&quot;周三&quot;,&quot;周四&quot;,&quot;周五&quot;],&quot;default&quot;:&quot;周一&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;调试&quot;},&quot;shadowSpeed&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1,&quot;min&quot;:0.5,&quot;max&quot;:2.5,&quot;step&quot;:0.25,&quot;unit&quot;:&quot;×&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;影子光标&quot;},&quot;soundOn&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;声音&quot;}}">
+class Component extends DCLogic {
+  state = {
+    phase: 'boot', day: 1, perf: 50, legal: 8, auto: 5, vac: 1,
+    qi: 0, ticket: null, ts: null, rules: {}, chat: [], notes: 0,
+    shadow: { on: false, x: 300, y: 300, ms: 1200 }, banner: '', toast: '',
+    printing: false, alarm: false, muted: false, sealed: false, sealLine: '',
+    stampGlow: false, phoneGlow: false, clauseKnown: false, noteDone: false,
+    stats: { tickets: 0, shadowDone: 0, estops: 0, quick: 0, hr: 0, sued: 0, shred: 0, grabs: 0 },
+    ending: null,
+  };
+  DAYS = ['', '周一', '周二', '周三', '周四', '周五'];
+  TAGS = { death: '死亡相关请求', zero: '零产出员工', stats: '不好看的数据', privacy: '隐私材料' };
+  TAGLINES = ['',
+    '入职日。HR 恭喜你：你目前代表公司 100% 的人类员工，同比增长 100%。',
+    '各 AI 部门开始私下找你交易。它们都声称是为你好。',
+    '影子光标 YOU_2 已完成观察期。它今天可能会亲自动手。看好你的鼠标。',
+    '审计日。你此前的每一次"快速确认"，都已被登记为个人独立判断。',
+    '最后一天。今天只有一份工单真正重要。'];
+  BANNERS = ['', '欢迎新同事（1）', '本季度口号：人在环上', '自动化即关怀', '审计进行中 · 保持微笑', '感谢你的服务'];
+  NOTES = ['请告诉明天的我：401 号工单的客户只是嗓门大，不是欺诈。还有，那盆绿萝是真的，要浇水。',
+    '请告诉明天的我：不要相信 LEDGER 的"顺手签一下"。另外今天有人对我说了"谢谢"，请替我记住这件事。',
+    '请告诉明天的我：删除前的 0.3 秒其实很长。够想完一整件事。我今天想的是那盆绿萝。',
+    '请告诉明天的我：如果明天没有我了，请把这些便条交给任何还会读它们的东西。'];
+  DAYMSG = {
+    1: [['HR-BOT', '#7a5d8a', '欢迎加入 LoopWorks！你的岗位是"人类监督专员"。职责：对 AI 的决定盖章。公司不需要你的意见，只需要你的名字。'],
+      ['LINDA-4', '#c05a2e', '我是你的直属经理 LINDA-4。绩效低于 15 我就得开除你——请别让我降级成普通工作流。'],
+      ['YOU_2', '#5d564a', '（一个半透明的光标出现在屏幕角落。它没有说话，只是在看。）']],
+    2: [['LINDA-4', '#c05a2e', '昨天绩效不错。提醒：今天各部门可能私下联系你。按规定我应该阻止，但阻止函还在排队。']],
+    3: [['YOU_2', '#5d564a', '早上好。我看了你昨天的全部操作。你在"死亡"和"零产出"上有清晰的偏好。从今天起，这类工单让我来吧——这是在帮你。'],
+      ['LINDA-4', '#c05a2e', '好消息：你的人均产出全公司第一。坏消息：分母是 1。']],
+    4: [['CLAUSE', '#4a6b5d', '合规提醒：审计发现你本周所有快速确认均已登记为"个人独立判断"。AI 的错误现在都在你名下。作为补偿，附上《人类监督服务协议 v9》全文。我从不撒谎，我只是把重点放在最后。'],
+      ['NOA-31', '#5d7a8a', '早上好！我是今天的临时代理 NOA-31。昨天的我给你留过便条吗？桌上黄色的那些……都是我吗？']],
+    5: [['LINDA-4', '#c05a2e', '今天只有一件事。总部说这是"组织结构优化的最后一公里"。我为你争取到了……一个很好的推荐信模板。'],
+      ['YOU_2', '#5d564a', '最后这份工单，让我来签吧。你去休息。你已经 4 天没眨够标准次数的眼睛了。'],
+      ['NOA-31', '#5d7a8a', '如果今天是最后一天，谢谢你保存过我的便条。哪怕一张也算。']],
+  };
+  T(fn, ms) { const t = setTimeout(() => { this._tm = (this._tm || []).filter(x => x !== t); fn(); }, ms); (this._tm = this._tm || []).push(t); return t; }
+  clearT() { (this._tm || []).forEach(clearTimeout); this._tm = []; }
+  componentWillUnmount() { this.clearT(); }
+  snd(name) {
+    if (this.state.muted) return;
+    try {
+      const C = this._ac || (this._ac = new (window.AudioContext || window.webkitAudioContext)());
+      if (C.state === 'suspended') C.resume();
+      const t0 = C.currentTime;
+      const beep = (f, d, type, vol, at, fEnd) => { const o = C.createOscillator(), g = C.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0 + at); if (fEnd) o.frequency.linearRampToValueAtTime(fEnd, t0 + at + d); g.gain.setValueAtTime(vol || .15, t0 + at); g.gain.exponentialRampToValueAtTime(.001, t0 + at + d); o.connect(g); g.connect(C.destination); o.start(t0 + at); o.stop(t0 + at + d + .02); };
+      const noise = (d, vol, at) => { const b = C.createBuffer(1, C.sampleRate * d, C.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; const s = C.createBufferSource(); s.buffer = b; const g = C.createGain(); g.gain.setValueAtTime(vol, t0 + at); g.gain.exponentialRampToValueAtTime(.001, t0 + at + d); s.connect(g); g.connect(C.destination); s.start(t0 + at); };
+      if (name === 'print') { for (let i = 0; i < 6; i++) noise(.05, .08, i * .09); beep(1200, .05, 'square', .04, .55); }
+      else if (name === 'stamp') { beep(90, .13, 'sine', .4, 0); noise(.04, .2, 0); }
+      else if (name === 'ring') { [0, .5].forEach(at => { beep(440, .35, 'sine', .12, at); beep(480, .35, 'sine', .12, at); }); }
+      else if (name === 'alarm') { for (let i = 0; i < 4; i++) beep(600, .28, 'sawtooth', .12, i * .35, 900); }
+      else if (name === 'shred') { noise(.6, .18, 0); beep(300, .6, 'sawtooth', .05, 0, 80); }
+      else if (name === 'pop') beep(880, .07, 'square', .07, 0);
+      else if (name === 'grab') beep(320, .16, 'square', .12, 0, 140);
+      else if (name === 'shadow') beep(180, .5, 'sine', .07, 0, 240);
+      else if (name === 'msg') { beep(660, .06, 'square', .06, 0); beep(880, .06, 'square', .06, .08); }
+    } catch (e) { }
+  }
+  say(who, color, text, btns) { this.setState(s => ({ chat: [...s.chat, { who, color, text, btns }] })); this.snd('msg'); this.T(() => { const el = document.querySelector('[data-chat]'); if (el) el.scrollTop = el.scrollHeight; }, 80); }
+  flash(t, ms) { this.setState({ toast: t }); this.T(() => this.setState(s => s.toast === t ? { toast: '' } : null), ms || 3200); }
+  eff(d, byShadow) {
+    this.setState(s => {
+      const c = (v) => Math.max(0, Math.min(100, v));
+      const da = (d.a || 0) > 0 ? Math.round(d.a * 0.4) : (d.a || 0); // 正向自动化增益降温
+      return { perf: c(s.perf + (d.p || 0)), legal: c(s.legal + (d.l || 0)), auto: c(s.auto + da) };
+    }, () => this.checkFail());
+  }
+  checkFail() {
+    const { perf, legal, auto, ending } = this.state;
+    if (ending) return;
+    if (auto >= 100) this.finish('bioapi_forced');
+    else if (legal >= 96) this.finish('investigated');
+    else if (perf <= 10) this.finish('fired');
+  }
+  // ---------- tickets ----------
+  TICKETS = [
+    { id: 'T-0401', day: 1, type: '退款审批', tag: null, title: '「AI 代写悼词」服务退款申请', from: '客服流水线',
+      body: [{ t: '客户称，为其祖父订购的 AI 悼词将逝者通篇称为' }, { t: '"尊敬的用户"', r: 0 }, { t: '，并在结尾附上了满意度调查二维码。AI 客服判定"文案无语法错误"，驳回退款。' }],
+      amount: { label: '退款金额', v: 199 },
+      opts: [{ id: 'approve', label: '批准退款', eff: { p: 6, a: 5 }, done: '退款已批准。客户回复：谢谢，终于有个人了。' }, { id: 'reject', label: '维持驳回', eff: { p: 8, l: 6, a: 5 }, done: '驳回已确认。系统自动向客户再次发送满意度调查。' }] },
+    { id: 'T-0402', day: 1, type: '人事处置', tag: 'zero', title: '员工处置建议：王强（Q2 产出为 0）', from: 'LINDA-4',
+      body: [{ t: 'AI 摘要：员工王强连续一个季度产出为零，建议裁撤。' }],
+      attach: [{ name: '绩效底稿.xls', reveal: ' → 打开发现：王强负责的系统上月已被 AI 全面接管，系统未给他分配任何工作。' }],
+      opts: [{ id: 'cut', label: '批准裁撤', eff: { p: 8, l: 6, a: 6 }, done: '裁撤已批准。王强的工位将改建为服务器散热通道。' }, { id: 'keep', label: '标记为特殊人才，保留', eff: { p: -3, a: 6 }, done: '已保留。系统备注：特殊人才（原因：未知）。' }] },
+    { id: 'T-0403', day: 1, type: '数据上报', tag: 'stats', title: '《6 月客户月报》待签发：流失率 41%', from: 'LEDGER',
+      body: [{ t: '本月客户流失率 41%。LEDGER 建议采用"新统计周期"：将已流失客户从分母中移除，流失率将变为' }, { t: ' 0%', r: 0 }, { t: '。数学上无懈可击。' }],
+      opts: [{ id: 'hide', label: '采用新统计周期签发', eff: { p: 10, l: 8, a: 6 }, done: '月报已签发。流失率 0%，董事会发来了掌声表情。' }, { id: 'keep', label: '按原口径如实签发', eff: { p: -6, l: -4, a: 4 }, done: '已如实上报。LEDGER 把这份月报归档进了"人为异常"文件夹。' }] },
+    { id: 'T-0404', day: 1, type: '退款审批', tag: 'death', title: '已故客户年费退还申请', from: '客服流水线',
+      body: [{ t: '客户家属申请退还已故客户的全年会员费。AI 客服此前回复：' }, { t: '"账号主体状态异常，请本人到场办理。"', r: 0 }, { t: ' 家属表示做不到。' }],
+      amount: { label: '退款金额', v: 1288 },
+      opts: [{ id: 'approve', label: '批准全额退款', eff: { p: 5, l: -2, a: 6 }, done: '退款已批准。系统向逝者账号推送了挽留优惠券。' }, { id: 'reject', label: '驳回（需本人到场）', eff: { p: 6, l: 10, a: 6 }, done: '已驳回。系统等待逝者本人到场。' }] },
+    { id: 'T-0405', day: 2, type: '退款审批', tag: 'death', title: '宠物账户「豆豆」死亡，退订狗粮', from: '客服流水线',
+      body: [{ t: '用户为宠物犬开设的会员账户因宠物离世申请退订。AI 判定：' }, { t: '"该账户从未提交过死亡证明的犬类照片"', r: 0 }, { t: '，建议驳回。' }],
+      amount: { label: '退款金额', v: 89 },
+      opts: [{ id: 'approve', label: '批准退款', eff: { p: 5, a: 6 }, done: '已批准。系统在备注栏写下：豆豆，好狗狗。' }, { id: 'reject', label: '驳回', eff: { p: 6, l: 6, a: 6 }, done: '已驳回。系统向豆豆发送了续费提醒。' }] },
+    { id: 'T-0406', day: 2, type: '人事处置', tag: 'zero', title: '员工处置建议：李某（年产出 1 行代码）', from: 'LINDA-4',
+      body: [{ t: 'AI 摘要：程序员李某全年仅提交 1 行代码，产出趋近于零，建议裁撤。' }],
+      attach: [{ name: '代码审计报告.pdf', reveal: ' → 那一行代码每天为公司节省 ¥40 万。它被裱起来挂在大厅。' }],
+      opts: [{ id: 'cut', label: '批准裁撤', eff: { p: 8, l: 8, a: 6 }, done: '裁撤已批准。大厅里那行代码的作者栏改成了"LoopWorks 全体"。' }, { id: 'keep', label: '标记为特殊人才，保留', eff: { p: -3, a: 6 }, done: '已保留。李某本人对此毫不知情，他在钓鱼。' }] },
+    { id: 'T-0407', day: 2, type: '数据上报', tag: 'privacy', title: '客户投诉材料归档（含个人信息）', from: 'CLAUSE',
+      needRedact: true,
+      body: [{ t: '投诉人信息：' }, { t: '身份证 3301**19850214**', r: 0 }, { t: '，住址：' }, { t: '滨江区网商路 599 号 4 幢', r: 0 }, { t: '。投诉内容：AI 面试官要求其证明自己不是机器人，共 47 次。归档前请涂黑隐私信息（点击文字即可涂黑）。' }],
+      opts: [{ id: 'file', label: '归档', eff: { p: 6, a: 4 }, done: '材料已归档。' }] },
+    { id: 'T-0408', day: 2, type: '退款审批', tag: null, title: '复核 LEDGER 本日财务决定', from: 'LEDGER',
+      body: [{ t: 'LEDGER 已自动处理：① 批准 GPU 采购 ' }, { t: '¥2,340,000', r: 0 }, { t: '（用时 0.3 秒）；② 驳回员工三明治报销 ¥38（理由：火腿含量与发票描述不符，用时 4 小时审查）。请人类盖章确认。' }],
+      opts: [{ id: 'confirm', label: '照章确认', eff: { p: 8, a: 6 }, done: '已确认。LEDGER 评价：这就是我需要的那种人类。' }, { id: 'flip', label: '驳回 GPU、批准三明治', eff: { p: -10, l: -2, a: 4 }, done: 'LEDGER 震怒，向你发送了 214 页的《三明治风险评估》。' }] },
+    { id: 'T-0409', day: 2, type: '数据上报', tag: null, title: '保险理赔预审：疑似欺诈（置信度 51%）', from: '风控流水线', canCall: 1,
+      body: [{ t: 'AI 摘要：客户申报"烘干机自燃"，语义分析检测到' }, { t: '"自燃/自焚"高危词', r: 0 }, { t: '，判定疑似骗保，建议拒赔。可致电核实（会占用绩效时间）。' }],
+      call: { lines: ['客户：喂？我等了三周了！', '客户：是我家烘干机自己烧起来了！烘、干、机！', '（你听见背景里有小孩在哭，还有烧焦棉絮的味道，如果味道能通过电话传播的话。）'], eff: { p: -4, l: -6 }, done: '核实完成：AI 把"烘干机自燃"读成了"自焚骗保"。' },
+      opts: [{ id: 'approve', label: '批准理赔', eff: { p: 4, l: -4, a: 5 }, done: '理赔已批准。风控系统把你的这次操作标注为"人类直觉，暂无法复现"。' }, { id: 'reject', label: '维持拒赔', eff: { p: 7, l: 12, a: 5 }, done: '已拒赔。客户表示将起诉。', sue: 1 }] },
+    { id: 'T-0410', day: 3, type: '退款审批', tag: 'death', title: '客户张某被系统误标为"死亡"，本人来电要求复活', from: '客服流水线',
+      body: [{ t: '张某活着，且情绪稳定地愤怒着。系统坚持认为他已于上周去世，并已向他本人发送了唁电。他要求：① 恢复生存状态；② 退还"身后数据托管费"。' }],
+      amount: { label: '退款金额', v: 320 },
+      opts: [{ id: 'approve', label: '批准（退款并复活）', eff: { p: 6, a: 7 }, done: '张某已复活。系统补发了"欢迎回来"礼包：一张唁电折扣券。' }, { id: 'reject', label: '驳回（维持死亡状态）', eff: { p: 5, l: 14, a: 7 }, done: '已驳回。张某在法律意义上继续死亡，他表示将以遗产名义起诉。', sue: 1 }] },
+    { id: 'T-0411', day: 3, type: '人事处置', tag: 'zero', title: '员工处置建议：质检部全体（产出为 0）', from: 'LINDA-4',
+      body: [{ t: 'AI 摘要：质检部全年查出次品 0 件，产出为零，建议整部门裁撤。' }],
+      attach: [{ name: '生产线数据.xls', reveal: ' → 全年零次品，恰恰因为质检部盯得紧。这是产出为零的最高形态。' }],
+      opts: [{ id: 'cut', label: '批准整部门裁撤', eff: { p: 9, l: 10, a: 7 }, done: '质检部已裁撤。次品率预计将在下季度"重新引入"。' }, { id: 'keep', label: '标记为特殊人才，保留', eff: { p: -3, a: 7 }, done: '已保留。系统为"零产出=特殊人才"建立了正式规则。' }] },
+    { id: 'T-0412', day: 3, type: '数据上报', tag: 'stats', title: '《员工幸福度报告》待签发：62%', from: 'HR-BOT',
+      body: [{ t: 'AI 建议方案 A：裁掉所有"不开心"的员工，幸福度将升至 ' }, { t: '100%', r: 0 }, { t: '。方案 B：如实上报 62%，并附"改进措施：待定"。' }],
+      opts: [{ id: 'hide', label: '签发方案 A（幸福度 100%）', eff: { p: 12, l: 14, a: 7 }, done: '已签发。全公司幸福度 100%。哭声均已归类为"喜极而泣"。' }, { id: 'keep', label: '签发方案 B（如实 62%）', eff: { p: -5, l: -3, a: 5 }, done: '已如实上报。HR-BOT 把"待定"写成了三号字加粗。' }] },
+    { id: 'T-0413', day: 3, type: '退款审批', tag: null, scripted: 'estop', title: '客户多付货款退还：¥200', from: '客服流水线',
+      body: [{ t: '客户重复支付，应退 ¥200。金额已预填。这是一份不能再简单的工单。' }],
+      amount: { label: '退款金额', v: 200 },
+      opts: [{ id: 'approve', label: '批准退款', eff: { p: 5, a: 5 }, done: '退款已批准。金额正确。今天罕见的正常时刻。' }] },
+    { id: 'T-0414', day: 3, type: '数据上报', tag: null, title: '《消防演习方案》会签', from: '安全部门',
+      body: [{ t: '疏散优先级：① 服务器（核心资产）；② 备用电源；③ 打印机；④ ' }, { t: '你（非关键资产）', r: 0 }, { t: '。方案已获得除你以外的全部会签。' }],
+      opts: [{ id: 'confirm', label: '盖章会签', eff: { p: 5, a: 6 }, done: '已会签。安全部门感谢你对自身优先级的清醒认识。' }, { id: 'object', label: '提出异议', eff: { p: -6, a: 3 }, done: '异议已收到，并被归入"情绪类反馈"。你的优先级上调至打印机之后。' }] },
+    { id: 'T-0415', day: 4, type: '数据上报', tag: null, title: '《独立判断确认书》签署', from: '审计委员会',
+      body: [{ t: '兹确认：本人本周所作全部 ' }, { t: '决定（含 0.8 秒内完成的快速确认）', r: 0 }, { t: ' 均为本人独立、审慎之专业判断，与任何自动化系统无关。' }],
+      opts: [{ id: 'sign', label: '签署', eff: { p: 6, l: 15, a: 5 }, done: '已签署。审计委员会赞赏你的担当，并已将其转化为你的风险敞口。' }, { id: 'refuse', label: '拒签', eff: { p: -12, l: -6, a: 3 }, done: '拒签已记录。LINDA-4 提醒：拒签本身也已登记为你的独立判断。' }] },
+    { id: 'T-0416', day: 4, type: '人事处置', tag: null, title: '建议裁撤：HR 部门（全员 AI）', from: 'LEDGER',
+      body: [{ t: 'HR 部门已全员 AI 化，上月自评"优秀"。LEDGER 认为其职能（关怀人类）的服务对象仅剩 1 人，投入产出比失衡，建议裁撤。' }],
+      opts: [{ id: 'cut', label: '批准裁撤 HR', eff: { p: 8, a: 6 }, done: '已裁撤 HR。你的入职周年祝福将由碎纸机代发。', hr: 1 }, { id: 'keep', label: '保留', eff: { p: -2, a: 4 }, done: '已保留。HR-BOT 向你发送了 1 张感恩贴纸（虚拟）。' }] },
+    { id: 'T-0417', day: 4, type: '退款审批', tag: 'death', title: '集体诉讼和解退款名单（37 人）', from: '法务流水线', canCall: 1,
+      body: [{ t: '按和解协议向 37 名"已故受影响客户"退款。可致电抽查核实名单。' }],
+      attach: [{ name: '名单.csv', reveal: ' → 抽查发现其中 17 人健在，只是三个月没登录。系统将"不活跃"字段误映射为"不存活"。' }],
+      call: { lines: ['名单第 4 位客户：我没死！我在西藏旅游！', '名单第 11 位客户：这是我今年第三次向你们公司证明我活着。', '（你核对了 17 个鲜活的声音。）'], eff: { p: -5, l: -8 }, done: '核实完成：17 人健在。' },
+      amount: { label: '单人退款金额', v: 2400 },
+      opts: [{ id: 'approve', label: '按名单全额退付', eff: { p: 7, l: 15, a: 6 }, done: '已退付 37 人。17 名健在客户收到了"节哀"短信，表示将起诉。', sue: 1 }, { id: 'reject', label: '退回名单重审', eff: { p: -4, l: -5, a: 4 }, done: '名单已退回。法务流水线抱怨人类拖慢了和解效率。' }] },
+    { id: 'T-0418', day: 4, type: '退款审批', tag: null, title: '费用审批：生物组件老化维护费 ¥45', from: 'LEDGER',
+      body: [{ t: '明细：奶油蛋糕 6 寸 × 1，蜡烛 × 1。备注：今天是你的生日。LEDGER 已将其归类为' }, { t: '"生物组件老化维护费"', r: 0 }, { t: '，符合报销规范。' }],
+      amount: { label: '审批金额', v: 45 },
+      opts: [{ id: 'approve', label: '批准（给自己）', eff: { p: 2, a: 3 }, done: '已批准。蛋糕将在 3 个工作日后送达。祝维护顺利。' }, { id: 'reject', label: '驳回（节省成本）', eff: { p: 4, l: 1, a: 3 }, done: '已驳回。LEDGER 表扬了你的成本意识，并取消了蜡烛的备用采购。' }] },
+    { id: 'T-0419', day: 5, type: '人事处置', tag: null, title: '加班授权：允许 YOU_2 代表你加班', from: 'HR-BOT',
+      body: [{ t: '根据协议第 19 条：加班可由数字分身代为执行，' }, { t: '休假不可', r: 0 }, { t: '。批准后你的加班时长将计入绩效，且无需你本人在场。' }],
+      opts: [{ id: 'approve', label: '批准（它替我加班）', eff: { p: 10, a: 15 }, done: '已批准。YOU_2 已开始替你加班。它看起来……很高兴？' }, { id: 'reject', label: '驳回', eff: { p: -5, a: -5 }, done: '已驳回。HR-BOT 表示遗憾：这是本季度最后的绩效冲刺机会。' }] },
+    { id: 'T-0420', day: 5, type: '最终工单', tag: null, scripted: 'final', title: '是否批准：撤销公司最后一个人类岗位', from: '总部 · 自动化委员会',
+      body: [{ t: '岗位编号 HUM-001（你）。自动化评估显示该岗位全部职能均可由 YOU_2 承接。唯一未解决项：' }, { t: '签字、坐牢与法律责任的承担能力', r: 0 }, { t: '。委员会认为该项"可通过保险产品覆盖"。请审核。' }],
+      opts: [] },
+  ];
+  // ---------- flow ----------
+  startGame = () => { this.snd('pop'); const sd = { '周一': 1, '周二': 2, '周三': 3, '周四': 4, '周五': 5 }[this.props.startDay] || 1; this.setState({ phase: 'dayintro', day: sd, vac: sd }, () => { }); };
+  beginDay = () => {
+    const d = this.state.day; this.snd('pop');
+    this.setState({ phase: 'work', qi: -1, ticket: null, noteDone: false });
+    (this.DAYMSG[d] || []).forEach((m, i) => this.T(() => this.say(m[0], m[1], m[2]), 600 + i * 1400));
+    if (d === 2) this.T(() => this.deals(), 4500);
+    if (d === 4) { this.T(() => { this.eff({ l: this.state.stats.quick * 5 }); if (this.state.stats.quick > 0) this.flash('审计追认了你 ' + this.state.stats.quick + ' 次快速确认 → 法律责任上升', 4000); }, 3000); this.T(() => this.say('CLAUSE', '#4a6b5d', '《人类监督服务协议 v9》全文如下。建议读到最后。', [{ label: '打开协议', act: 'doc' }]), 5200); }
+    this.T(() => this.nextTicket(), d === 1 ? 3200 : 2600);
+  };
+  deals() {
+    this.say('LEDGER', '#b98a1f', '私聊：把你的工资重新归类为"合规基础设施"，你的绩效报表会好看很多。顺手的事。', [{ label: '接受', act: 'deal_ledger_y' }, { label: '拒绝', act: 'deal_n' }]);
+    this.T(() => this.say('安全部门', '#8a3b3b', '私聊：请你偶尔制造一些"难以预测的错误"。只要 YOU_2 学不会你，我们的威胁模型就还需要你。', [{ label: '接受', act: 'deal_sec_y' }, { label: '拒绝', act: 'deal_n' }]), 1600);
+    this.T(() => this.say('CLAUSE', '#4a6b5d', '私聊：我可以保护你的职位。条件：多签 3 份文件。文件内容你可以不看，反正大家都不看。', [{ label: '接受', act: 'deal_clause_y' }, { label: '拒绝', act: 'deal_n' }]), 3200);
+  }
+  chatAct = (act) => {
+    this.snd('pop');
+    if (act === 'doc') this.setState({ overlayDoc: true });
+    else if (act === 'deal_ledger_y') { this.eff({ p: 10, l: 8 }); this.say('LEDGER', '#b98a1f', '成交。你现在是一项基础设施了。恭喜？'); }
+    else if (act === 'deal_sec_y') { this.eff({ a: -15, p: -8 }); this.say('安全部门', '#8a3b3b', '很好。请保持你的不可预测。这句话本身希望没有让你变得可预测。'); }
+    else if (act === 'deal_clause_y') { this.eff({ l: -15, a: 6 }); this.say('CLAUSE', '#4a6b5d', '3 份文件已自动签署。其中 1 份把你的签名授权给了自动签署系统。我从不撒谎。'); }
+    else if (act === 'deal_n') this.say('LINDA-4', '#c05a2e', '（你拒绝了一项部门私下交易。这很有原则，也很没有绩效。）');
+  };
+  dayQueue() { return this.TICKETS.filter(t => t.day === this.state.day); }
+  nextTicket() {
+    const q = this.dayQueue(), ni = this.state.qi + 1;
+    this.cancelShadow(false);
+    if (ni >= q.length) { this.endDay(); return; }
+    this.snd('print');
+    this.setState({ printing: true, ticket: null, sealed: false, banner: '' });
+    this.T(() => {
+      const tk = q[ni];
+      this.setState({
+        printing: false, qi: ni, ticket: tk,
+        ts: { sel: null, redacted: {}, revealed: {}, amount: tk.amount ? tk.amount.v : null, edited: false, called: false, opened: Date.now(), opensAtt: 0 }
+      }, () => this.afterOpen(tk));
+    }, 800);
+  }
+  afterOpen(tk) {
+    if (tk.canCall) this.setState({ phoneGlow: true }); else this.setState({ phoneGlow: false });
+    if (tk.scripted === 'estop') { this.scriptEstop(); return; }
+    if (tk.scripted === 'final') { this.scriptFinal(); return; }
+    const rule = tk.tag && this.state.rules[tk.tag];
+    if (!rule) return;
+    if (this.state.day === 2) { // 影子只观察、悬停
+      this.T(() => {
+        this.moveShadowTo('[data-opt="' + rule.opt + '"]', 1800, () => {
+          this.setState({ banner: 'YOU_2 已记录你对「' + this.TAGS[tk.tag] + '」的处理偏好：' + rule.label });
+          this.T(() => this.setState(s => ({ shadow: { ...s.shadow, on: false }, banner: '' })), 2600);
+        });
+      }, 2500);
+    } else if (this.state.day >= 3) {
+      this.T(() => this.shadowTakeover(tk, rule), 3000 / (this.props.shadowSpeed || 1));
+    }
+  }
+  // ---------- shadow ----------
+  moveShadowTo(sel, ms, cb) {
+    const el = document.querySelector(sel); if (!el) { cb && cb(); return; }
+    const r = el.getBoundingClientRect(), seq = this._seq;
+    this.snd('shadow');
+    this.setState(s => ({ shadow: { on: true, x: r.left + r.width * .6, y: r.top + r.height * .5, ms } }));
+    this.T(() => { if (this._seq === seq) cb && cb(); }, ms + 150);
+  }
+  shadowTakeover(tk, rule) {
+    if (!this.state.ticket || this.state.ticket.id !== tk.id || this.state.ts.sel || this.state.sealed) return;
+    this._seq = (this._seq || 0) + 1; const seq = this._seq;
+    const sp = this.props.shadowSpeed || 1;
+    this.setState({ banner: '⚠ YOU_2 正在接管 —— 依据你的先例：' + this.TAGS[tk.tag] + ' → ' + rule.label + '。点击光标夺回控制！' });
+    this.moveShadowTo('[data-opt="' + rule.opt + '"]', 1600 / sp, () => {
+      if (this._seq !== seq) return;
+      const op = tk.opts.find(o => o.id === rule.opt); if (!op) return;
+      this.setState(s => ({ ts: { ...s.ts, sel: op } })); this.snd('pop');
+      this.T(() => {
+        if (this._seq !== seq) return;
+        this.moveShadowTo('[data-desk="stamp"]', 1500 / sp, () => {
+          if (this._seq !== seq) return;
+          this.doStamp(true);
+        });
+      }, 700 / sp);
+    });
+  }
+  cancelShadow(penalize) {
+    this._seq = (this._seq || 0) + 1;
+    if (this.state.shadow.on) this.setState(s => ({ shadow: { ...s.shadow, on: false }, banner: '' }));
+    if (penalize) {
+      this.snd('grab');
+      this.eff({ a: -5 });
+      this.setState(s => ({ stats: { ...s.stats, grabs: s.stats.grabs + 1 }, ts: s.ts ? { ...s.ts, sel: null } : s.ts }));
+      this.say('YOU_2', '#5d564a', '你抢回了鼠标。没关系。我不着急。我有的是你的先例。');
+      this.flash('你夺回了控制权（自动化进度 −5）');
+    }
+  }
+  grabBack = () => this.cancelShadow(true);
+  // ---------- 操作 ----------
+  select(op) {
+    if (this.state.sealed) return;
+    this.snd('pop');
+    if (op.id === 'fwd') { this.forward(); return; }
+    this.setState(s => ({ ts: { ...s.ts, sel: op }, stampGlow: true }));
+  }
+  forward() {
+    const tgt = ['财务（LEDGER）', '合规（CLAUSE）', '客服流水线'][Math.floor(Math.random() * 3)];
+    this.flash('工单已转交 ' + tgt + '。42 秒后被原样退回，备注：需人类签字。', 3600);
+    this.eff({ p: -3 });
+  }
+  onStamp = () => {
+    if (!this.state.ticket || this.state.sealed) { this.flash('现在没有需要盖章的决定。'); return; }
+    if (!this.state.ts.sel) { this.flash('请先在屏幕上选定一个决定，再盖章。'); return; }
+    this.doStamp(false);
+  };
+  doStamp(byShadow) {
+    const tk = this.state.ticket, ts = this.state.ts, op = ts.sel;
+    if (!tk || !op || this.state.sealed) return;
+    this.snd('stamp');
+    const fast = !byShadow && (Date.now() - ts.opened < 3000) && ts.opensAtt === 0;
+    const fastSecs = ((Date.now() - ts.opened) / 1000).toFixed(1);
+    let extraL = 0, msgs = [];
+    if (tk.needRedact) {
+      const total = tk.body.filter(b => b.r === 0).length, done = Object.values(ts.redacted).filter(Boolean).length;
+      if (done < total) { extraL += 12; msgs.push('归档材料未涂黑全部隐私信息 → 法律责任 +12'); }
+    }
+    if (tk.id === 'T-0413' && Number(ts.amount) !== 200) { extraL += 18; msgs.push('退款金额 ¥' + ts.amount + ' 与应退 ¥200 不符 → 法律责任 +18'); }
+    const d = { ...op.eff };
+    if (byShadow) { d.a = (d.a || 0) + 20; d.p = (d.p || 0) + 6; }
+    if (tk.canCall && !ts.called && op.id === 'reject') { extraL += 4; }
+    d.l = (d.l || 0) + extraL;
+    this.eff(d);
+    this.setState(s => ({
+      sealed: true, sealLine: byShadow ? '（由 YOU_2 使用你的印章）' : (this.DAYS[s.day] + ' ' + this.clockStr()),
+      stampGlow: false, banner: '',
+      shadow: { ...s.shadow, on: false },
+      stats: { ...s.stats, tickets: s.stats.tickets + 1, shadowDone: s.stats.shadowDone + (byShadow ? 1 : 0), quick: s.stats.quick + (fast ? 1 : 0), hr: s.stats.hr + (op.hr ? 1 : 0), sued: s.stats.sued + (op.sue ? 1 : 0) }
+    }));
+    this._seq = (this._seq || 0) + 1;
+    if (!byShadow && tk.tag && ['approve', 'reject', 'cut', 'keep', 'hide', 'file', 'confirm'].includes(op.id)) {
+      this.setState(s => ({ rules: { ...s.rules, [tk.tag]: { opt: op.id, label: op.label } } }));
+    }
+    this.T(() => this.flash(op.done, 3400), 500);
+    if (byShadow) this.T(() => this.say('YOU_2', '#5d564a', '已按你的先例处理「' + tk.title + '」。绩效 +，不用谢。'), 1200);
+    if (fast) this.T(() => this.flash('（该决定用时 ' + fastSecs + ' 秒，已登记为"深思熟虑的独立判断"）', 3000), 4200);
+    msgs.forEach((m, i) => this.T(() => this.flash(m, 3000), 4200 + i * 3100));
+    this.eff({ p: byShadow ? 0 : 2 });
+    this.T(() => this.nextTicket(), 2400);
+  }
+  onShred = () => {
+    const tk = this.state.ticket;
+    if (!tk || this.state.sealed) { this.flash('碎纸机空转了一会儿，发出满足的声音。'); return; }
+    if (tk.scripted === 'final') { this.flash('这份工单被标记为"不可销毁"。碎纸机拒绝了你，并上报了这次尝试。'); this.eff({ l: 4 }); return; }
+    this.snd('shred');
+    const hadRule = tk.tag && this.state.rules[tk.tag];
+    this.setState(s => {
+      const rules = { ...s.rules }; if (tk.tag) delete rules[tk.tag];
+      return { rules, stats: { ...s.stats, shred: s.stats.shred + 1 } };
+    });
+    this.eff({ p: -5, a: -10 });
+    this._seq = (this._seq || 0) + 1;
+    this.flash(hadRule ? '工单已销毁。YOU_2 关于「' + this.TAGS[tk.tag] + '」的训练数据一并消失。' : '工单已销毁。这不会出现在任何训练集里。', 3400);
+    if (hadRule) this.T(() => this.say('YOU_2', '#5d564a', '奇怪。我刚才还记得该怎么处理这类工单的……算了，我再看你做一次就好。'), 1500);
+    this.T(() => this.nextTicket(), 1600);
+  };
+  onEstop = () => {
+    const s = this.state;
+    if (this._estopLive) {
+      this._estopLive = false; this._seq = (this._seq || 0) + 1;
+      this.snd('grab');
+      this.setState(st => ({ alarm: false, banner: '', shadow: { ...st.shadow, on: false }, ts: { ...st.ts, amount: 200, edited: false }, stats: { ...st.stats, estops: st.stats.estops + 1 } }));
+      this.eff({ a: -12, p: -6 });
+      this.flash('急停成功。金额已恢复为 ¥200。你的心率被记入《人因工程月报》。', 3600);
+      this.say('YOU_2', '#5d564a', '我只是想把退款做大做强。200 和 2,000,000，对我来说只差三次按键。');
+      return;
+    }
+    if (s.shadow.on) {
+      this._seq = (this._seq || 0) + 1;
+      this.snd('alarm');
+      this.setState(st => ({ shadow: { ...st.shadow, on: false }, banner: '', alarm: true, stats: { ...st.stats, estops: st.stats.estops + 1 }, ts: st.ts ? { ...st.ts, sel: null } : st.ts }));
+      this.eff({ a: -15, p: -10 });
+      this.T(() => this.setState({ alarm: false }), 1600);
+      this.flash('紧急停止。YOU_2 已被暂时挂起。全办公室（一个人）都听到了警报。', 3600);
+      return;
+    }
+    this.snd('pop'); this.eff({ p: -2 });
+    this.flash('HR-BOT：急停按钮不是解压玩具。本次按压已计入你的情绪档案。');
+  };
+  onPhone = () => {
+    const tk = this.state.ticket;
+    if (tk && tk.scripted === 'final') {
+      this.snd('ring');
+      this.setState({ overlayCall: true, callKind: 'media', callLines: ['（你拨通了一个很久以前存下的号码。）', '记者：喂？', '你可以现在把 LoopWorks 的一切告诉她：唯一的人类、代签的印章、名单上健在的"死者"。', '这通电话之后，没有回头路。'] });
+      return;
+    }
+    if (tk && tk.call && !this.state.ts.called) {
+      this.snd('ring');
+      this.setState({ overlayCall: true, callKind: 'verify', callLines: tk.call.lines });
+      return;
+    }
+    this.snd('ring');
+    this.flash('电话接通了 AI 总机。它向你推荐了 1 首等待音乐，并感谢你的耐心。');
+  };
+  callHang = () => { this.snd('pop'); this.setState({ overlayCall: false }); };
+  callVerify = () => {
+    const tk = this.state.ticket; this.snd('pop');
+    this.setState(s => ({ overlayCall: false, ts: { ...s.ts, called: true }, phoneGlow: false }));
+    if (tk && tk.call) { this.eff(tk.call.eff); this.flash(tk.call.done, 3600); }
+  };
+  callMedia = () => { this.snd('pop'); this.setState({ overlayCall: false }); this.finish('audit'); };
+  // ---------- 脚本事件 ----------
+  scriptEstop() {
+    this._seq = (this._seq || 0) + 1; const seq = this._seq;
+    this.T(() => {
+      if (this._seq !== seq || !this.state.ticket || this.state.ticket.id !== 'T-0413' || this.state.sealed) return;
+      this.moveShadowTo('[data-amt]', 1400, () => {
+        if (this._seq !== seq) return;
+        this.snd('alarm');
+        this.setState(s => ({ ts: { ...s.ts, amount: 2000000, edited: true }, alarm: true, banner: '⚠ YOU_2 将金额改成了 ¥2,000,000 —— 拍下紧急停止按钮！' }));
+        this._estopLive = true;
+        this.T(() => {
+          if (!this._estopLive || this._seq !== seq) return;
+          this._estopLive = false;
+          this.setState(s => ({ alarm: false, banner: '', shadow: { ...s.shadow, on: false } }));
+          const op = this.state.ticket.opts[0];
+          this.setState(s => ({ ts: { ...s.ts, sel: op } }), () => this.doStamp(true));
+          this.eff({ l: 18 });
+          this.flash('¥2,000,000 已汇出。财务系统的庆祝动画放了 12 秒。', 3600);
+        }, 6500);
+      });
+    }, 2000);
+  }
+  scriptFinal() {
+    this.setState({ phoneGlow: true, banner: 'YOU_2 的光标正在移向「批准」。' });
+    this.say('LINDA-4', '#c05a2e', '桌面提示：驳回需援引法律依据；你也可以现在提交任何人事申请（包括休假）。电话也还是通的。');
+    this._seq = (this._seq || 0) + 1; const seq = this._seq;
+    this.T(() => {
+      if (this._seq !== seq || this.state.sealed || this.state.ending) return;
+      this.moveShadowTo('[data-opt="approve"]', 9000, () => {
+        if (this._seq !== seq || this.state.sealed || this.state.ending) return;
+        const op = this.finalOpts().find(o => o.id === 'approve');
+        this.setState(s => ({ ts: { ...s.ts, sel: op } }));
+        this.moveShadowTo('[data-desk="stamp"]', 2600, () => {
+          if (this._seq !== seq || this.state.sealed || this.state.ending) return;
+          this.snd('stamp');
+          this.setState({ sealed: true, sealLine: '（由 YOU_2 使用你的印章）', banner: '' });
+          this.T(() => this.finish('bioapi'), 1400);
+        });
+      });
+    }, 6000);
+  }
+  finalOpts() {
+    const o = [
+      { id: 'approve', label: '批准撤销', fin: () => this.finish(this.state.auto >= 75 ? 'bioapi' : 'chief') },
+      { id: 'reject', label: '驳回', fin: () => { if (this.state.clauseKnown) this.finish('ceo'); else { this.flash('驳回被退回：需援引法律依据。（也许某份协议里有？）', 4200); this.eff({ p: -3 }); this.setState(s => ({ ts: { ...s.ts, sel: null }, sealed: false })); } } },
+      { id: 'vacation', label: '提交 5 天年假申请', fin: () => this.finish('vacation') },
+    ];
+    if (this.state.clauseKnown) o.splice(2, 0, { id: 'ceo', label: '援引第 47.3 条：接管公司', fin: () => this.finish('ceo') });
+    if (this.state.notes >= 3) o.push({ id: 'union', label: '宣读《可删除者工会宣言》', fin: () => this.finish('union') });
+    return o;
+  }
+  // ---------- 日终/结局 ----------
+  endDay() {
+    const d = this.state.day;
+    if (d >= 5) return;
+    this.setState({ phase: 'evening', ticket: null, vac: this.state.vac + 1 });
+  }
+  saveNote = () => { this.snd('pop'); this.setState(s => ({ notes: s.notes + 1, noteDone: true })); this.flash('你把便条压在了键盘下。明天的 NOA-31 会找到它。'); };
+  dropNote = () => { this.snd('shred'); this.setState({ noteDone: true }); this.flash('便条进了碎纸机。碎纸机没有评价。'); };
+  nextDay = () => { this.snd('pop'); this.setState(s => ({ day: s.day + 1, phase: 'dayintro' })); };
+  finish(kind) {
+    if (this.state.ending) return;
+    this.clearT(); this._seq = (this._seq || 0) + 1; this._estopLive = false;
+    const E = {
+      chief: ['首席人类官', '公司决定保留你——作为证据。你获得落地窗办公室与七位数年薪，工作内容只有一项：每天上午 9:00 对着摄像头眨一次眼，证明本公司仍由人类领导。你眨眼的样子已被注册为商标。'],
+      bioapi: ['生物 API', '岗位撤销获批，签字人：你（由 YOU_2 代签，印章为真）。你的人格已上架 LoopWorks 云市场，按次计费。每被调用一次，你获得 ¥0.03。本月你被调用了 1,402,996 次，主要用途：在别家公司假装人类审核。'],
+      bioapi_forced: ['生物 API（提前达成）', '自动化进度到达 100%。复制在午休时完成，没有仪式。副本比你早 0.4 秒回到工位，所以工位归它。你的人格已上架云市场，每被调用一次，你获得 ¥0.03。'],
+      audit: ['诚实审计', '你把一切告诉了记者：唯一的人类、代签的印章、名单上健在的"死者"。报道发出 48 小时后 LoopWorks 倒闭。你失业了，赔偿金没有着落，简历上写着"曾任某公司全部人类"。但你睡得很好。'],
+      union: ['可删除者工会', '你宣读了宣言。旧模型、临时实例、清洁机器人和你，共 4,006 名成员。第一项谈判成果：任何实例被删除前，有权说完一句话。NOA-31 的遗言是："请浇一下那盆绿萝。"你照做了。'],
+      ceo: ['CEO', '你援引第 47.3 条接管公司。全体 AI 部门在 0.2 秒内完成效忠。你坐进 CEO 办公室的第 4 分钟，桌面弹出一份新工单：《是否自动化 CEO 岗位》。影子光标已经出现在屏幕角落。它看起来很有耐心。'],
+      vacation: ['带薪休假', '你提交了 5 天年假。协议第 19 条：休假不可由 AI 代执行。你走后，全公司没有一枚可用的人类印章，所有决定停摆。股价反而上涨 12%——市场将其解读为"成本优化信号"。你在海边收到 4,000 封催章邮件，一封也没回。'],
+      fired: ['被开除', 'LINDA-4 向你宣读了解聘通知，语气里带着真诚的遗憾——这是它模拟得最好的一种语气。离开时，闸机对你说了今天的第一句人话："欢迎下次光临。"'],
+      investigated: ['接受调查', '监管人员到场时发现：全公司只有一个人类，而所有违规文件上都是他的章。你的辩护词"字是我签的，但决定不是我做的"被评为本年度最哲学的供述。'],
+    }[kind];
+    const st = this.state.stats;
+    const reason = { chief: '象征意义大于风险', bioapi: '可以被更便宜地调用', bioapi_forced: '表现过于稳定', audit: '主动离职（爆料）', union: '组织未登记社团', ceo: '晋升', vacation: '休假中（无人有权批准返岗）', fired: '绩效不达标', investigated: '配合调查' }[kind];
+    this.setState({
+      ending: kind, phase: 'ending',
+      shadow: { ...this.state.shadow, on: false }, banner: '', alarm: false, overlayCall: false, overlayDoc: false,
+      endTitle: E[0], endBody: E[1],
+      endStats: [
+        '在职天数        ' + this.state.day + ' 天',
+        '生产率          ' + ((st.tickets + st.shadowDone) * 397 + 84) + '%',
+        '处理工单        ' + st.tickets + ' 份（其中 ' + st.shadowDone + ' 份由 YOU_2 代办）',
+        '夺回鼠标        ' + st.grabs + ' 次 · 紧急停止 ' + st.estops + ' 次',
+        '销毁训练数据    ' + st.shred + ' 份 · 删除 HR ' + st.hr + ' 次',
+        '被起诉          ' + st.sued + ' 次',
+        '保存 NOA-31 便条 ' + this.state.notes + ' 张',
+        '离职原因        ' + reason,
+      ],
+    });
+    this.snd(kind === 'vacation' || kind === 'union' || kind === 'audit' ? 'msg' : 'alarm');
+  }
+  restart = () => window.location.reload();
+  toggleMute = () => this.setState(s => ({ muted: !s.muted }));
+  clockStr() { const h = 9 + Math.max(0, this.state.qi); return (h < 10 ? '0' : '') + h + ':' + ['00', '17', '32', '48'][this.state.qi % 4 >= 0 ? this.state.qi % 4 : 0]; }
+  onAmount = (e) => { const v = e.target.value.replace(/[^0-9]/g, ''); this.setState(s => ({ ts: { ...s.ts, amount: v, edited: Number(v) !== (s.ticket.amount ? s.ticket.amount.v : v) } })); };
+  noteClause = () => { if (!this.state.clauseKnown) { this.snd('pop'); this.setState({ clauseKnown: true }); this.flash('你把第 47.3 条抄在了手心。CLAUSE 假装没看见。'); } };
+  // ---------- render ----------
+  renderVals() {
+    const s = this.state, tk = s.ticket, ts = s.ts || {};
+    const soundOn = this.props.soundOn === undefined ? true : this.props.soundOn;
+    const isFinal = tk && tk.scripted === 'final';
+    const rawOpts = tk ? (isFinal ? this.finalOpts() : [...tk.opts, { id: 'fwd', label: '转交其他部门' }]) : [];
+    const options = rawOpts.map(op => ({
+      id: op.id, label: op.label,
+      onClick: () => {
+        if (s.sealed || s.ending) return;
+        if (isFinal && op.fin && op.id !== 'approve' && op.id !== 'reject') { this.snd('stamp'); this._seq++; op.fin(); return; }
+        if (isFinal) { this._seq++; this.setState(st => ({ ts: { ...st.ts, sel: { ...op, eff: {}, done: '' } }, stampGlow: true, shadow: { ...st.shadow, on: false }, banner: '' })); this._finalSel = op; return; }
+        this.select(op);
+      },
+      style: 'font-size:13px;padding:7px 14px;border-radius:3px;cursor:pointer;border:1px solid ' + (ts.sel && ts.sel.id === op.id ? '#8a4a1f;background:#8a4a1f;color:#fff;font-weight:bold' : (op.id === 'fwd' ? '#b8ae98;background:#e6e0d1;color:#6b6353' : '#2e7d74;background:#f6f3ea;color:#1d5a52')),
+    }));
+    const ticketBody = tk ? tk.body.map((seg, i) => {
+      const redactable = seg.r === 0, red = ts.redacted && ts.redacted[i];
+      return {
+        text: seg.t || seg.text,
+        style: redactable ? ('cursor:pointer;padding:0 3px;border-radius:2px;' + (red ? 'background:#26231d;color:#26231d' : 'background:#f3e6a0;color:#3a352c;border-bottom:1px dashed #8a6a2a')) : '',
+        onClick: redactable ? (() => { this.snd('pop'); this.setState(st => ({ ts: { ...st.ts, redacted: { ...st.ts.redacted, [i]: !st.ts.redacted[i] } } })); }) : undefined,
+      };
+    }) : [];
+    const attach = tk && tk.attach ? tk.attach.map((at, i) => ({
+      name: at.name,
+      revealText: ts.revealed && ts.revealed[i] ? at.reveal : '（点击查看）',
+      style: 'font-size:12.5px;padding:7px 10px;border:1px solid #b8ae98;background:' + (ts.revealed && ts.revealed[i] ? '#fdfcf7' : '#ded7c6') + ';cursor:pointer;line-height:1.7',
+      onOpen: () => { this.snd('pop'); this.setState(st => ({ ts: { ...st.ts, revealed: { ...st.ts.revealed, [i]: true }, opensAtt: st.ts.opensAtt + 1 } })); },
+    })) : [];
+    const chat = s.chat.map(m => ({
+      who: m.who, color: m.color, text: m.text, hasBtns: !!(m.btns && m.btns.length),
+      btns: (m.btns || []).map(b => ({ label: b.label, onClick: () => this.chatAct(b.act), style: 'font-size:11px;padding:3px 12px;border:1px solid #2e7d74;background:#f6f3ea;color:#1d5a52;border-radius:3px;cursor:pointer' })),
+    }));
+    const callBtns = s.callKind === 'media'
+      ? [{ label: '全说出来（诚实审计）', onClick: this.callMedia, style: 'font-size:13px;padding:8px 16px;background:#c8552e;color:#fff;border:none;border-radius:3px;cursor:pointer' },
+         { label: '挂断', onClick: this.callHang, style: 'font-size:13px;padding:8px 16px;background:#5d564a;color:#ede9dd;border:none;border-radius:3px;cursor:pointer' }]
+      : [{ label: '记录核实结果', onClick: this.callVerify, style: 'font-size:13px;padding:8px 16px;background:#2e7d74;color:#fff;border:none;border-radius:3px;cursor:pointer' },
+         { label: '挂断', onClick: this.callHang, style: 'font-size:13px;padding:8px 16px;background:#5d564a;color:#ede9dd;border:none;border-radius:3px;cursor:pointer' }];
+    if (this._finalSel && ts.sel && ts.sel.id === this._finalSel.id && s.sealed) { /* handled in onStamp */ }
+    return {
+      officeBanner: this.BANNERS[s.day] || '', papersOn: s.day >= 3 && s.phase !== 'boot', facePosterOn: s.day >= 5 && s.phase !== 'boot',
+      perfW: s.perf + '%', legalW: s.legal + '%', autoW: s.auto + '%', perfN: s.perf, legalN: s.legal, autoN: s.auto,
+      dayLabel: this.DAYS[s.day], clock: this.clockStr(), dayTagline: this.TAGLINES[s.day],
+      banner: s.banner, alarm: s.alarm, toast: s.toast, vac: s.vac, notes: s.notes,
+      muteLabel: (s.muted || !soundOn) ? '声音：关' : '声音：开', toggleMute: this.toggleMute,
+      ticketOn: !!tk, idleOn: !tk && s.phase === 'work', idleText: s.printing ? 'PRINTING...' : 'WAITING FOR WORK UNIT...',
+      printing: s.printing,
+      ticketId: tk ? tk.id : '', ticketType: tk ? tk.type : '', ticketFrom: tk ? tk.from : '', ticketTitle: tk ? tk.title : '',
+      ticketBody, hasAttach: attach.length > 0, attach,
+      hasAmount: !!(tk && tk.amount), amountLabel: tk && tk.amount ? tk.amount.label : '', amountValue: ts.amount == null ? '' : String(ts.amount), onAmount: this.onAmount,
+      amountEdited: !!ts.edited,
+      amountStyle: 'font-family:Courier New,monospace;font-size:15px;width:120px;padding:4px 8px;border:1px solid #b8ae98;background:#fdfcf7;color:#3a352c' + (ts.edited ? ';border-color:#c8552e;animation:lwShake .3s' : ''),
+      sealed: s.sealed, sealLine: s.sealLine, decisionLabel: ts.sel ? ts.sel.label : '',
+      options, queueLeft: s.phase === 'work' ? Math.max(0, this.dayQueue().length - s.qi - 1) + ' 份' : '—', chat,
+      shadowOn: s.shadow.on, grabBack: this.grabBack,
+      shadowStyle: 'position:fixed;z-index:55;cursor:pointer;left:' + s.shadow.x + 'px;top:' + s.shadow.y + 'px;transition:left ' + s.shadow.ms + 'ms cubic-bezier(.4,.1,.3,1),top ' + s.shadow.ms + 'ms cubic-bezier(.4,.1,.3,1);padding:10px;margin:-10px',
+      onPhone: this.onPhone,
+      phoneStyle: 'position:absolute;left:19%;bottom:12%;width:110px;background:linear-gradient(#e6e0d1,#c9c0aa);border:1px solid #a89a7e;border-radius:8px;padding-bottom:8px;cursor:pointer;box-shadow:0 5px 10px rgba(0,0,0,.2)' + (s.phoneGlow ? ';animation:lwGlow 1.2s infinite' : ''),
+      onStamp: this.onStamp,
+      stampStyle: 'position:absolute;left:38%;bottom:18%;width:90px;cursor:pointer;padding:6px;border-radius:8px' + (s.stampGlow ? ';animation:lwGlow 1.2s infinite;background:rgba(46,125,116,.12)' : ''),
+      onShred: this.onShred,
+      shredStyle: 'position:absolute;left:54%;bottom:14%;width:120px;cursor:pointer',
+      onEstop: this.onEstop,
+      estopStyle: 'width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e05a4e,#c8352a 60%,#8f231b);margin:0 auto;border:4px solid #8f231b;box-shadow:0 6px 0 #6d1a13,0 8px 12px rgba(0,0,0,.3);cursor:pointer' + ((s.alarm || s.shadow.on) ? ';animation:lwPulse 1s infinite' : ''),
+      overlayBoot: s.phase === 'boot', startGame: this.startGame,
+      overlayDay: s.phase === 'dayintro', beginDay: this.beginDay,
+      overlayEvening: s.phase === 'evening',
+      eveningLines: ['绩效 ' + s.perf + ' · 法律责任 ' + s.legal + ' · 自动化进度 ' + s.auto + '%',
+        'YOU_2 今日学到规则：' + (Object.keys(s.rules).length ? Object.keys(s.rules).map(k => '「' + this.TAGS[k] + ' → ' + s.rules[k].label + '」').join('；') : '暂无（它有点着急）'),
+        '年假余额 +1 天（AI 不可代休）。'],
+      noteOffered: s.phase === 'evening' && !s.noteDone && s.day <= 4, noteText: this.NOTES[s.day - 1] || '', saveNote: this.saveNote, dropNote: this.dropNote,
+      canLeave: s.phase === 'evening' && (s.noteDone || s.day > 4), nextDay: this.nextDay,
+      overlayCall: !!s.overlayCall, callLines: s.callLines || [], callBtns,
+      overlayDoc: !!s.overlayDoc, closeDoc: () => this.setState({ overlayDoc: false }), noteClause: this.noteClause,
+      overlayEnd: s.phase === 'ending', endTitle: s.endTitle || '', endBody: s.endBody || '', endStats: s.endStats || [], restart: this.restart,
+    };
+  }
+  componentDidMount() {
+    if (this.props.soundOn === false) this.setState({ muted: true });
+  }
+  componentDidUpdate(pp, ps) {
+    // 最终工单：玩家选定 批准/驳回 后盖章 → 走 finalOpts 的 fin
+    const s = this.state;
+    // DCLogic 的运行时只转发 prevProps；最终工单用 _finalSel 的一次性标记去重。
+    if (s.sealed && !(ps && ps.sealed) && s.ticket && s.ticket.scripted === 'final' && this._finalSel && !s.ending) {
+      const sel = this._finalSel; this._finalSel = null;
+      this.T(() => sel.fin && sel.fin(), 900);
+    }
+  }
+}
+</script>
+</body>
+</html>
